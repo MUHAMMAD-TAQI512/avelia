@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Taqi Legend — Custom Memory Match Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#050508;--panel:rgba(20,20,35,.78);--border:rgba(139,92,246,.25);
+    --purple:#a855f7;--cyan:#22d3ee;--lime:#c8f23a;--pink:#ec4899;--orange:#f59e0b;
+    --text:#e8e8f0;--muted:#8b8b9e;--green:#10b981;--red:#ef4444;
+  }
+  html,body{height:100%}
+  body{
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.5;
+    min-height:100vh;overflow-x:hidden;position:relative;
+    transition:background .4s ease;
+  }
+  body::before{
+    content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%,rgba(168,85,247,.18),transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%,rgba(34,211,238,.12),transparent 60%),
+      radial-gradient(ellipse 70% 50% at 50% 100%,rgba(200,242,58,.06),transparent 60%);
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%,color-mix(in srgb,var(--purple) 24%,transparent),transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 30%,color-mix(in srgb,var(--cyan) 16%,transparent),transparent 60%),
+      radial-gradient(ellipse 70% 50% at 50% 100%,color-mix(in srgb,var(--lime) 8%,transparent),transparent 60%);
+    animation:glowShift 18s ease-in-out infinite alternate;
+  }
+  @keyframes glowShift{0%{opacity:.8;transform:scale(1)}100%{opacity:1;transform:scale(1.06)}}
+  button{font-family:inherit;cursor:pointer;border:none;outline:none;background:none;color:inherit}
+  input,textarea,select{font-family:inherit}
+  #app{position:relative;z-index:1}
+
+  /* ===== NAME PROMPT ===== */
+  .name-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .name-card{
+    max-width:440px;width:100%;padding:44px 32px;border-radius:24px;text-align:center;
+    background:var(--panel);border:1px solid var(--border);backdrop-filter:blur(20px);
+    box-shadow:0 0 60px color-mix(in srgb,var(--purple) 25%,transparent);
+    position:relative;overflow:hidden;
+  }
+  .name-card::before{
+    content:'';position:absolute;inset:0;border-radius:24px;padding:1px;
+    background:linear-gradient(135deg,var(--purple),var(--cyan),var(--lime),var(--purple));
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;opacity:.6;pointer-events:none;
+    animation:hueShift 8s linear infinite;
+  }
+  @keyframes hueShift{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}
+  .name-card .logo{font-size:3.5rem;margin-bottom:12px}
+  .name-card h1{
+    font-size:2rem;font-weight:800;letter-spacing:-.02em;margin-bottom:6px;
+    background:linear-gradient(135deg,#fff,#c4b5fd,#22d3ee,#c8f23a);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .name-card .sub{font-size:.9rem;color:var(--muted);margin-bottom:28px}
+  .name-card .hint{font-size:.85rem;color:var(--muted);text-align:left;margin-bottom:8px;font-weight:500}
+  .name-card input{
+    width:100%;padding:16px 20px;border-radius:14px;background:rgba(255,255,255,.05);
+    border:2px solid color-mix(in srgb,var(--purple) 30%,transparent);color:#fff;font-size:1.1rem;font-weight:600;
+    outline:none;transition:all .2s;margin-bottom:18px;
+  }
+  .name-card input:focus{border-color:var(--cyan);background:rgba(34,211,238,.08);box-shadow:0 0 20px rgba(34,211,238,.2)}
+  .name-card input::placeholder{color:var(--muted);font-weight:400}
+  .name-card .go{
+    width:100%;padding:16px;border-radius:14px;
+    background:linear-gradient(135deg,var(--purple),var(--cyan));
+    color:#fff;font-size:1.05rem;font-weight:700;transition:all .25s;
+    box-shadow:0 8px 30px color-mix(in srgb,var(--purple) 45%,transparent);
+  }
+  .name-card .go:hover{transform:translateY(-2px);box-shadow:0 12px 40px color-mix(in srgb,var(--purple) 65%,transparent)}
+
+  /* ===== LANDING ===== */
+  .landing{padding:0 16px 60px}
+  .landing-header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:18px 4px;margin-bottom:16px;flex-wrap:wrap;gap:12px;
+  }
+  .user-badge{
+    display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:100px;
+    background:color-mix(in srgb,var(--purple) 14%,transparent);
+    border:1px solid color-mix(in srgb,var(--purple) 32%,transparent);
+    font-size:.85rem;font-weight:600;
+  }
+  .user-badge .name{color:var(--cyan);font-weight:700;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .user-badge .edit{padding:2px 6px;border-radius:50%;font-size:.85rem;opacity:.7;transition:all .2s}
+  .user-badge .edit:hover{opacity:1;background:rgba(255,255,255,.1)}
+  .brand{
+    font-size:1.1rem;font-weight:800;letter-spacing:.02em;
+    background:linear-gradient(135deg,var(--purple),var(--cyan));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+
+  .hero-landing{text-align:center;padding:16px 0 28px}
+  .hero-landing h1{
+    font-size:clamp(2rem,7vw,3.5rem);font-weight:800;line-height:1.05;letter-spacing:-.03em;
+    background:linear-gradient(135deg,#fff 0%,var(--purple) 40%,var(--cyan) 70%,var(--lime) 100%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    margin-bottom:10px;background-size:200% 200%;
+    animation:titleShift 6s ease-in-out infinite;
+  }
+  @keyframes titleShift{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+  .hero-landing .sub{font-size:clamp(.85rem,2vw,1rem);color:var(--muted);max-width:560px;margin:0 auto 6px;white-space:pre-line}
+  .hero-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+
+  .section-title{
+    display:flex;align-items:center;gap:10px;justify-content:center;
+    font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);margin:28px 0 14px;
+  }
+  .count-badge{
+    padding:2px 10px;border-radius:100px;font-size:.72rem;letter-spacing:0;
+    background:color-mix(in srgb,var(--lime) 15%,transparent);
+    border:1px solid color-mix(in srgb,var(--lime) 40%,transparent);
+    color:var(--lime);font-weight:800;
+  }
+
+  .search{
+    display:block;margin:0 auto 12px;padding:13px 22px;border-radius:100px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+    color:var(--text);font-size:.92rem;width:100%;max-width:460px;outline:none;
+    transition:all .25s;
+  }
+  .search:focus{border-color:color-mix(in srgb,var(--purple) 60%,transparent);background:color-mix(in srgb,var(--purple) 8%,transparent);box-shadow:0 0 20px color-mix(in srgb,var(--purple) 20%,transparent)}
+  .search::placeholder{color:var(--muted)}
+
+  .games-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;
+    max-width:1200px;margin:0 auto;
+  }
+  .game-card{
+    display:flex;flex-direction:column;padding:16px 14px;border-radius:16px;text-align:left;
+    background:rgba(25,25,45,.75);border:1px solid var(--border);
+    transition:transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+    position:relative;overflow:hidden;
+    animation:cardFade .35s ease-out;
+  }
+  @keyframes cardFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .game-card:hover{
+    transform:translateY(-3px);
+    border-color:color-mix(in srgb,var(--purple) 60%,transparent);
+    box-shadow:0 12px 30px color-mix(in srgb,var(--purple) 22%,transparent), 0 0 22px color-mix(in srgb,var(--purple) 18%,transparent);
+  }
+  .game-card .gc-preview{
+    display:flex;gap:4px;font-size:1.5rem;line-height:1;margin-bottom:8px;
+    filter:drop-shadow(0 2px 6px color-mix(in srgb,var(--purple) 45%,transparent));
+  }
+  .pv-emoji{display:inline-block;animation:emojiFloat 3s ease-in-out infinite}
+  .pv-emoji:nth-child(2){animation-delay:.4s}
+  .pv-emoji:nth-child(3){animation-delay:.8s}
+  @keyframes emojiFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .game-card .gc-title{font-size:.92rem;font-weight:700;line-height:1.25;margin-bottom:4px;word-break:break-word}
+  .game-card .gc-desc{font-size:.72rem;color:var(--muted);line-height:1.4;flex:1}
+  .gc-actions{display:flex;gap:6px;margin-top:12px}
+  .mini-btn{
+    padding:8px 10px;border-radius:10px;font-size:.72rem;font-weight:700;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+    color:var(--text);transition:all .2s;flex:1;min-width:0;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  }
+  .mini-btn:hover{background:color-mix(in srgb,var(--purple) 22%,transparent);border-color:color-mix(in srgb,var(--purple) 55%,transparent);transform:translateY(-1px)}
+  .mini-btn.play{background:linear-gradient(135deg,var(--purple),var(--cyan));border:none;color:#fff}
+  .mini-btn.play:hover{filter:brightness(1.12)}
+
+  .empty-state{
+    grid-column:1/-1;text-align:center;color:var(--muted);padding:54px 20px;
+    font-size:.95rem;font-weight:500;
+  }
+  .empty-state .big{font-size:3rem;display:block;margin-bottom:14px;opacity:.8}
+  .empty-state .cta{
+    margin-top:20px;padding:14px 28px;border-radius:100px;font-size:.92rem;font-weight:700;
+    background:linear-gradient(135deg,var(--purple),var(--cyan));color:#fff;
+    box-shadow:0 8px 28px color-mix(in srgb,var(--purple) 45%,transparent);
+    transition:all .25s;
+  }
+  .empty-state .cta:hover{transform:translateY(-2px);box-shadow:0 12px 38px color-mix(in srgb,var(--purple) 65%,transparent)}
+
+  /* ===== PLAY MODE SELECTOR ===== */
+  .mode-select{text-align:center;padding:22px 10px 30px}
+  .mode-select .mode-kicker{color:var(--cyan);font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px}
+  .mode-select h2{font-size:clamp(1.6rem,5vw,2.4rem);font-weight:800;letter-spacing:-.03em;margin-bottom:8px;background:linear-gradient(135deg,#fff,var(--purple),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .mode-select p{color:var(--muted);font-size:.9rem;margin:0 auto 26px;max-width:480px}
+  .mode-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:680px;margin:0 auto}
+  .mode-card{padding:24px 18px;border:1px solid color-mix(in srgb,var(--purple) 32%,transparent);border-radius:20px;text-align:center;background:linear-gradient(145deg,rgba(30,25,52,.9),rgba(16,22,38,.9));transition:transform .25s,border-color .25s,box-shadow .25s}
+  .mode-card:hover{transform:translateY(-5px);border-color:var(--cyan);box-shadow:0 14px 36px rgba(34,211,238,.16)}
+  .mode-card .mode-icon{font-size:2.8rem;display:block;margin-bottom:12px}
+  .mode-card h3{font-size:1.1rem;font-weight:800;margin-bottom:6px}
+  .mode-card p{min-height:42px;margin:0 auto 18px;font-size:.8rem;line-height:1.5}
+  .mode-card .mode-action{display:inline-flex;padding:10px 20px;border-radius:100px;background:linear-gradient(135deg,var(--purple),var(--cyan));font-size:.85rem;font-weight:700;color:#fff}
+  .player-turn{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:-4px auto 16px}
+  .player-chip{padding:8px 14px;border-radius:100px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);font-size:.82rem;font-weight:600;color:var(--muted)}
+  .player-chip.active{color:var(--lime);border-color:color-mix(in srgb,var(--lime) 55%,transparent);background:color-mix(in srgb,var(--lime) 10%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--lime) 14%,transparent)}
+  .player-chip b{color:inherit}
+
+  /* ===== PLAY VIEW ===== */
+  .play-view,.builder-view{min-height:100vh;display:flex;flex-direction:column;padding:0 12px 40px}
+  .play-header{display:flex;align-items:center;gap:12px;padding:16px 4px;margin-bottom:8px}
+  .btn-back{
+    display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:100px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+    color:var(--text);font-size:.85rem;font-weight:600;transition:all .2s;
+  }
+  .btn-back:hover{background:color-mix(in srgb,var(--purple) 20%,transparent);border-color:color-mix(in srgb,var(--purple) 52%,transparent)}
+  .play-title{flex:1;font-size:1rem;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .header-spacer{width:88px;flex-shrink:0}
+  .btn-publish{
+    display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:100px;
+    background:linear-gradient(135deg,var(--purple),var(--cyan));
+    color:#fff;font-size:.85rem;font-weight:700;transition:all .25s;
+    box-shadow:0 4px 20px color-mix(in srgb,var(--purple) 42%,transparent);
+  }
+  .btn-publish:hover{transform:translateY(-1px);box-shadow:0 6px 25px color-mix(in srgb,var(--purple) 62%,transparent)}
+
+  .game-stage{
+    flex:1;max-width:1000px;width:100%;margin:0 auto;
+    padding:24px 20px;border-radius:20px;
+    background:var(--panel);border:1px solid var(--border);backdrop-filter:blur(16px);
+    min-height:400px;
+  }
+
+  /* ===== MEMORY ===== */
+  .mem-status{
+    display:flex;justify-content:center;gap:24px;margin-bottom:16px;flex-wrap:wrap;
+    font-size:.9rem;font-weight:600;color:var(--muted);
+  }
+  .mem-status b{color:var(--lime);font-size:1.1rem}
+  .mem-grid{display:grid;gap:8px;margin:0 auto;padding:0 4px}
+  .mem-card{
+    aspect-ratio:1;position:relative;perspective:1000px;cursor:pointer;
+    background:none;border:none;padding:0;min-width:0;
+  }
+  .mem-inner{
+    position:relative;width:100%;height:100%;
+    transition:transform .55s cubic-bezier(.4,0,.2,1);transform-style:preserve-3d;
+  }
+  .mem-card.flipped .mem-inner{transform:rotateY(180deg)}
+  .mem-face{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    border-radius:12px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  }
+  .mem-front{
+    background:linear-gradient(135deg,color-mix(in srgb,var(--purple) 45%,transparent),color-mix(in srgb,var(--cyan) 35%,transparent));
+    border:2px solid color-mix(in srgb,var(--purple) 55%,transparent);color:rgba(255,255,255,.55);
+    font-size:1.4rem;font-weight:700;
+    box-shadow:inset 0 0 20px color-mix(in srgb,var(--purple) 30%,transparent);
+    transition:all .2s;
+  }
+  .mem-card:not(.flipped):not(.matched):hover .mem-front{
+    border-color:var(--cyan);
+    box-shadow:inset 0 0 30px rgba(34,211,238,.4),0 0 18px rgba(34,211,238,.35);
+  }
+  .mem-back{
+    background:linear-gradient(135deg,#1a1a35,#2a2a45);
+    border:2px solid color-mix(in srgb,var(--lime) 40%,transparent);
+    transform:rotateY(180deg);line-height:1;
+  }
+  .mem-card.matched .mem-back{
+    border-color:var(--lime);box-shadow:0 0 24px rgba(200,242,58,.65);
+    animation:matchPop .45s ease-out;
+  }
+  @keyframes matchPop{
+    0%{transform:rotateY(180deg) scale(1)}
+    50%{transform:rotateY(180deg) scale(1.18)}
+    100%{transform:rotateY(180deg) scale(1)}
+  }
+
+  /* ===== WIN SCREEN ===== */
+  .win-screen{text-align:center;padding:30px 20px}
+  .win-screen h2{
+    font-size:2.2rem;font-weight:800;margin-bottom:20px;
+    background:linear-gradient(135deg,var(--lime),var(--cyan));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+    animation:winBounce .6s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes winBounce{
+    0%{transform:scale(.5);opacity:0}
+    50%{transform:scale(1.1)}
+    100%{transform:scale(1);opacity:1}
+  }
+  .win-stats{display:flex;justify-content:center;gap:32px;margin:20px 0 30px;flex-wrap:wrap}
+  .win-stats > div{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;
+  }
+  .win-stats span{font-size:2rem;font-weight:800;color:var(--lime);text-transform:none;letter-spacing:0}
+  .win-buttons{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+  .btn{
+    padding:13px 26px;border-radius:100px;font-size:.95rem;font-weight:700;
+    transition:all .25s;display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,var(--purple),var(--cyan));color:#fff;
+    box-shadow:0 6px 25px color-mix(in srgb,var(--purple) 42%,transparent);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 35px color-mix(in srgb,var(--purple) 62%,transparent)}
+  .btn-publish{
+    background:linear-gradient(135deg,var(--lime),var(--cyan));color:#050508;
+    box-shadow:0 6px 25px rgba(200,242,58,.35);
+  }
+  .btn-publish:hover{transform:translateY(-2px);box-shadow:0 10px 35px rgba(200,242,58,.55)}
+  .btn-secondary{
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:var(--text);
+  }
+  .btn-secondary:hover{background:color-mix(in srgb,var(--purple) 18%,transparent);border-color:color-mix(in srgb,var(--purple) 52%,transparent)}
+  .btn:disabled{opacity:.35;cursor:not-allowed;transform:none !important;box-shadow:none !important}
+
+  /* ===== BUILDER FORM ===== */
+  .builder-form{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+  .field{display:flex;flex-direction:column;gap:8px}
+  .field-label{
+    font-size:.72rem;font-weight:800;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.12em;
+  }
+  .b-input{
+    width:100%;padding:14px 16px;border-radius:14px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+    color:var(--text);font-size:1rem;outline:none;transition:all .2s;
+  }
+  .b-input:focus{
+    border-color:var(--cyan);
+    background:rgba(34,211,238,.06);
+    box-shadow:0 0 20px rgba(34,211,238,.18);
+  }
+  .b-input::placeholder{color:var(--muted)}
+  textarea.b-input{min-height:120px;resize:vertical;font-size:1.35rem;line-height:1.7}
+  .b-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .b-row.three{grid-template-columns:repeat(3,1fr)}
+  .b-info{font-size:.8rem;color:var(--muted);font-weight:600;min-height:18px}
+  .b-info.ok{color:var(--lime)}
+  .b-info.err{color:var(--red)}
+  .b-emoji-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+  .chip-btn{
+    padding:9px 16px;border-radius:100px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+    font-size:.78rem;font-weight:700;color:var(--text);transition:all .2s;
+  }
+  .chip-btn:hover{background:color-mix(in srgb,var(--purple) 20%,transparent);border-color:color-mix(in srgb,var(--purple) 52%,transparent);transform:translateY(-1px)}
+  .b-preview{
+    display:grid;gap:6px;padding:14px;border-radius:16px;
+    background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);
+  }
+  .pv-cell{
+    aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+    border-radius:8px;line-height:1;
+    background:linear-gradient(135deg,color-mix(in srgb,var(--purple) 32%,transparent),color-mix(in srgb,var(--cyan) 26%,transparent));
+    border:1px solid color-mix(in srgb,var(--purple) 42%,transparent);
+  }
+  .b-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+  .b-color{
+    width:100%;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.05);cursor:pointer;padding:4px;outline:none;
+  }
+  .b-color::-webkit-color-swatch-wrapper{padding:0}
+  .b-color::-webkit-color-swatch{border:none;border-radius:8px}
+
+  /* Home designer preview */
+  .hd-preview{
+    padding:28px 20px;border-radius:18px;text-align:center;
+    border:1px solid rgba(255,255,255,.1);transition:all .3s ease;
+  }
+  .hd-preview .hd-logo{font-size:2.6rem;margin-bottom:8px;display:block}
+  .hd-preview h3{
+    font-size:1.6rem;font-weight:800;letter-spacing:-.02em;margin-bottom:8px;
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  }
+  .hd-preview p{font-size:.85rem;color:var(--muted);max-width:420px;margin:0 auto;white-space:pre-line}
+
+  /* Theme picker */
+  .theme-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:52vh;overflow-y:auto;padding:4px}
+  .theme-item{
+    display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;text-align:left;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+    transition:all .2s;
+  }
+  .theme-item:hover{background:color-mix(in srgb,var(--purple) 18%,transparent);border-color:color-mix(in srgb,var(--purple) 52%,transparent);transform:translateY(-2px)}
+  .theme-item .theme-name{font-size:.78rem;font-weight:700}
+  .theme-item .theme-emojis{font-size:1.05rem;letter-spacing:1px;line-height:1.3;word-break:break-all}
+
+  /* Confetti */
+  .confetti-item{position:fixed;top:-60px;pointer-events:none;z-index:9999;animation:confettiFall linear forwards}
+  @keyframes confettiFall{
+    0%{transform:translateY(0) rotate(0deg);opacity:1}
+    100%{transform:translateY(105vh) rotate(720deg);opacity:0}
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);
+    display:flex;align-items:center;justify-content:center;padding:20px;z-index:1000;
+    animation:fadeIn .25s;
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .modal-card{
+    max-width:560px;width:100%;padding:32px 28px;border-radius:24px;
+    background:var(--panel);border:1px solid color-mix(in srgb,var(--purple) 42%,transparent);
+    backdrop-filter:blur(20px);box-shadow:0 20px 60px color-mix(in srgb,var(--purple) 32%,transparent);
+    animation:slideUp .3s cubic-bezier(.4,0,.2,1);
+    position:relative;overflow:hidden;
+  }
+  @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  .modal-card::before{
+    content:'';position:absolute;inset:0;border-radius:24px;padding:1px;
+    background:linear-gradient(135deg,var(--purple),var(--cyan),var(--lime));
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;opacity:.7;pointer-events:none;
+  }
+  .modal-card h2{font-size:1.4rem;font-weight:800;margin-bottom:16px;text-align:center}
+  .pub-info{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;font-size:.9rem;color:var(--muted)}
+  .pub-info strong{color:var(--text);font-weight:700}
+  .pub-url-box{
+    padding:16px;border-radius:12px;margin-bottom:16px;
+    background:rgba(200,242,58,.08);border:1px dashed rgba(200,242,58,.4);
+    font-family:ui-monospace,monospace;font-size:.72rem;word-break:break-all;
+    color:var(--lime);text-align:left;line-height:1.5;max-height:150px;overflow-y:auto;
+  }
+  .modal-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .copy-toast{
+    position:absolute;top:20px;left:50%;transform:translateX(-50%);
+    padding:8px 20px;border-radius:100px;background:var(--lime);color:#050508;
+    font-size:.85rem;font-weight:700;opacity:0;pointer-events:none;
+    transition:opacity .3s;
+  }
+  .copy-toast.show{opacity:1}
+
+  /* ===== PUBLISHED VIEW ===== */
+  .pub-view{min-height:100vh;display:flex;flex-direction:column;position:relative;padding:20px 12px 40px}
+  .pub-back{
+    position:fixed;top:16px;left:16px;z-index:100;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:48px;height:48px;border-radius:50%;
+    background:color-mix(in srgb,var(--purple) 22%,transparent);
+    border:1px solid color-mix(in srgb,var(--purple) 52%,transparent);
+    color:#fff;font-size:1.3rem;font-weight:700;
+    backdrop-filter:blur(14px);
+    transition:all .25s;box-shadow:0 4px 20px color-mix(in srgb,var(--purple) 38%,transparent);
+  }
+  .pub-back:hover{background:color-mix(in srgb,var(--purple) 38%,transparent);transform:scale(1.08)}
+  .pub-credit{
+    text-align:center;margin-bottom:16px;padding-top:12px;
+    font-size:.9rem;color:var(--muted);font-weight:500;
+  }
+  .pub-credit strong{
+    color:var(--lime);font-weight:800;font-size:1.05rem;
+    padding:2px 10px;border-radius:8px;
+    background:rgba(200,242,58,.12);border:1px solid rgba(200,242,58,.3);
+  }
+  .pub-credit .brand-mini{
+    display:block;margin-top:6px;font-size:.75rem;color:var(--purple);
+    font-weight:600;letter-spacing:.05em;
+  }
+  .pub-game-stage{
+    flex:1;max-width:1000px;width:100%;margin:0 auto;
+    padding:24px 20px;border-radius:20px;
+    background:var(--panel);border:1px solid var(--border);backdrop-filter:blur(16px);
+    min-height:400px;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width:640px){
+    .landing-header{padding:12px 0}
+    .brand{font-size:.9rem}
+    .user-badge{padding:6px 10px;font-size:.78rem}
+    .games-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+    .game-card{padding:12px 10px}
+    .game-card .gc-preview{font-size:1.2rem}
+    .game-card .gc-title{font-size:.85rem}
+    .play-header{gap:8px;padding:12px 0}
+    .btn-back,.btn-publish{padding:8px 14px;font-size:.78rem}
+    .play-title{font-size:.85rem}
+    .header-spacer{width:66px}
+    .game-stage,.pub-game-stage{padding:16px 12px;border-radius:16px}
+    .mem-status{gap:14px;font-size:.8rem}
+    .mem-status b{font-size:.95rem}
+    .mem-grid{gap:5px}
+    .mem-front{font-size:1rem}
+    .win-screen h2{font-size:1.6rem}
+    .win-stats{gap:20px}
+    .win-stats span{font-size:1.5rem}
+    .btn{padding:11px 20px;font-size:.88rem}
+    .pub-back{width:42px;height:42px;font-size:1.1rem;top:12px;left:12px}
+    .modal-card{padding:24px 20px}
+    .mode-options{grid-template-columns:1fr;max-width:360px}
+    .mode-card{padding:20px 16px}
+    .mode-card p{min-height:0}
+    .b-row,.b-row.three{grid-template-columns:1fr}
+    .builder-form{gap:14px}
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =============================================================
+   TAQI LEGEND — CUSTOM MEMORY MATCH BUILDER
+   Created by Muhammad Taqi · M.Taqi-Studio
+   Build ANY grid, ANY emojis, and design your own home page.
+   ============================================================= */
+
+/* ---------- EMOJI THEME POOL (for "Random Fill" & "Pick Theme") ---------- */
+const EMOJI_THEMES = [
+  { name:'Faces', emojis:['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚'] },
+  { name:'Gestures & Hearts', emojis:['👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','🤝','🙏'] },
+  { name:'Animals & Nature', emojis:['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🐤','🐣'] },
+  { name:'Objects & Fun', emojis:['⭐','🌟','✨','⚡','🔥','💥','🎉','🎊','🎈','🎁','🏆','🥇','🎯','🎧','📱','💻','🚀','✔️','🚗','🍕'] },
+  { name:'More Faces', emojis:['🤨','🧐','🤓','😎','🥳','🤩','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢'] },
+  { name:'People & Fantasy', emojis:['👶','🧒','👦','👧','🧑','👨','👩','🧓','👴','👵','🙍','🙎','🙅','🙆','💁','🙋','🧏','🙇','🤦','🤷'] },
+  { name:'Food & Drinks', emojis:['🍎','🍏','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🥦','🥕','🌽','🥒'] },
+  { name:'Activities & Travel', emojis:['🏈','⚽','🎬','🏀','🏐','🎱','🏉','🏊','🏄','🎽','🎾','🧩','🎨','🎤','🎧','🎺','🏅','🎪','🎭','🎮'] },
+  { name:'Animals & Marine', emojis:['🐟','🐠','🐡','🐬','🐳','🐋','🦈','🐙','🐚','🦀','🦞','🦐','🦑','🪼','🐌','🐛','🦋','🐜','🐝','🐞'] },
+  { name:'Weather & Space', emojis:['🌍','🌎','🌏','🪐','💫','☄️','🌈','☁️','⛅','⛈️','🌤️','🌥️','❄️','☃️','⛄','🌬️','💨','🌪️','🌫️','🌊'] },
+  { name:'Sweets & Baked', emojis:['🥐','🥯','🍞','🥖','🥨','🧀','🥞','🧇','🍰','🥧','🍮','🍯','🍫','🍬','🍭','🍩','🍪','🧁','🍦','🍧'] },
+  { name:'Tech & Tools', emojis:['⌚','📲','⌨️','🖥️','🖨️','🖱️','🖲️','🕹️','📷','📹','🎥','📽️','📞','📟','📠','📡','💡','🔦','🔧','🔨'] },
+  { name:'Expressive Faces', emojis:['🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄'] },
+  { name:'Fashion & Clothing', emojis:['👓','🕶️','🥽','🥼','🦺','👔','👕','👖','🧣','🧤','🧥','🧦','👗','👘','🥻','🩱','🩲','🩳','👙','👚'] },
+  { name:'Transport & Places', emojis:['🚕','🚙','🚌','🚎','🏎️','🚓','🚑','🚒','🚐','🛻','🚚','🚛','🚜','🛴','🚲','🛵','🏍️','🛺','🗽','🏰'] },
+  { name:'Hearts & Shapes', emojis:['🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','✅','❌'] },
+  { name:'Faces & Cats', emojis:['🐱','🐈','🐈‍⬛','😺','😸','😹','😻','😼','😽','🙀','😿','😾','😀','😃','😄','😁','😆','😅','😂','🤣'] },
+  { name:'Roles & Fantasy', emojis:['🦸','🦹','🎅','🧙','🧝','🧛','🧟','🧞','🧜','🧚','👸','🤴','👼','🤶','🧑‍🎄','👰','🤵','🎩','👑','💂'] },
+  { name:'Animals & Plants', emojis:['🐘','🦏','🦛','🐪','🐫','🦒','🦌','🐃','🐂','🐄','🐎','🐖','🦙','🐐','🐏','🐑','🦮','🐕','🐩','🐈'] },
+  { name:'Food & Utensils', emojis:['🍽️','🥣','🥡','🥢','🍴','🥄','🔪','🍶','🍾','🥂','🍷','🥃','🥤','🧋','🍵','🍺','🍻','🍸','🍹','🧉'] },
+  { name:'Sports & Hobbies', emojis:['⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🏓','🏸','🥅','⛳','🏹','🎣','🤿','🥊','🥋','🛹'] },
+  { name:'Office & Books', emojis:['📄','📃','📑','📊','📈','📉','🗒️','🗓️','📆','📅','🗑️','📇','📘','📗','📙','📚','📖','📕','📓','📔'] },
+  { name:'Home & Household', emojis:['🛋️','🪑','🚽','🚿','🛁','🧴','🧷','🧹','🧺','🧻','🪣','🧼','🪥','🛏️','🚪','🪟','🕯️','🪞','🧽','🛒'] },
+  { name:'Arrows & Zodiac', emojis:['➡️','↙️','↖️','➕','↗️','↕️','↔️','↩️','↪️','⤴️','⤵️','🔃','🔄','🔙','🔚','🔛','🔜','🔝','♈','♉'] },
+  { name:'Skulls & Robots', emojis:['💀','☠️','👻','👽','👾','🤖','👺','🤡','💩','🎃','😈','👿','😇','😀','😃','😄','😁','😆','😅','😂'] },
+  { name:'Activities & Roles', emojis:['💃','🕺','👯','🧖','🤸','🏇','⛷️','🏂','🏌️','🏄','🚣','🏊','⛹️','🏋️','🚴','🧗','🤹','🧘','🛀','🎅'] },
+  { name:'Birds & Flowers', emojis:['🦩','🕊️','🦅','🦆','🦢','🪿','🦉','🦜','🐦','🐤','🐣','🦚','🦃','🐓','🐔','🐥','🌻','🌼','🌺','🌷'] },
+  { name:'Beverages & Treats', emojis:['🍵','🧃','🥤','🧋','🍶','🍺','🍻','🥂','🍷','🥃','🍸','🍹','🍾','🥛','☕','🫖','🧉','🧊','🍯','🍬'] },
+  { name:'Landmarks & Travel', emojis:['🗼','🗽','🏯','🏟️','🏰','🎡','🎢','🎠','⛲','⛱️','🏖️','🏝️','🏜️','🏗️','🛕','🕌','⛩️','🕍','🏛️','⛪'] },
+  { name:'Science & Medical', emojis:['🔬','🔭','🩻','🩺','🩹','🩼','💊','💉','🩸','🧬','🦠','🧪','🧫','🌡️','🧲','🚽','🚰','🚿','🛁','🧴'] },
+  { name:'Books & Mail', emojis:['📗','📘','📙','📚','📖','📓','📔','📕','🔖','🧷','📮','📧','📨','📩','📤','📥','📦','📫','📪','📬'] },
+  { name:'Zodiac & Shapes', emojis:['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓','⚪','🔴','🔵','🟢','🟡','🟠','🟣','🟤'] },
+  { name:'Hand Gestures & Body', emojis:['🤌','🤏','🫰','🫵','🫱','🫲','🫳','🫴','🤲','👌','💅','🤙','🦻','🦿','🦵','🦶','👃','👄','👅','🫀'] },
+  { name:'Couples & Families', emojis:['👩‍❤️‍💋‍👨','👩‍❤️‍👨','👩‍❤️‍👩','👨‍❤️‍👨','👩‍❤️‍💋‍👩','👨‍❤️‍💋‍👨','👩‍👩‍👧','👩‍👩‍👧‍👦','👩‍👩‍👦‍👦','👨‍👩‍👧','👨‍👩‍👧‍👦','👨‍👩‍👦‍👦','👨‍👨‍👧','👨‍👨‍👦','🧑‍🤝‍🧑','👭','👬','👫','🫂','👨‍👩‍👦'] },
+  { name:'Flowers & Nature', emojis:['💐','🌷','🪷','🌸','🌼','🌻','🪴','🌵','🌲','🌳','🌴','🌱','🌿','☘️','🍀','🍁','🍂','🍃','🎋','🌾'] },
+  { name:'Vegetables & Pantry', emojis:['🥕','🥒','🫑','🥬','🥦','🧄','🧅','🥔','🍠','🫘','🥜','🌰','🍞','🥖','🥐','🧈','🧀','🥚','🍳','🥓'] },
+  { name:'Boats & Trains', emojis:['🛶','🚤','🛥️','🛳️','⛴️','🚢','⛵','🚁','🛩️','🛫','🛬','🚂','🚃','🚄','🚅','🚆','🚇','🚈','🚉','🚊'] },
+  { name:'Clocks & Moon Phases', emojis:['🕛','🕐','🕑','🕒','🕓','🕔','🕕','🕖','🕗','🕘','🕙','🕚','🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'] },
+  { name:'Money & Mail', emojis:['✉️','📧','📨','📩','📤','📥','📦','📫','📪','📬','📭','📮','🗳️','💰','💴','💵','💶','💷','💸','💳'] },
+  { name:'Shapes & Numbers', emojis:['🔴','🟠','🟡','🟢','🔵','🟣','🟤','⚫','⚪','🟥','🟧','🟨','🟩','🟦','🟪','🟫','⬛','⬜','🔺','🔻'] },
+  { name:'Flags: Asia & Middle East', emojis:['🇵🇰','🇮🇳','🇧🇩','🇱🇰','🇳🇵','🇧🇹','🇲🇻','🇦🇫','🇮🇷','🇮🇶','🇸🇦','🇦🇪','🇶🇦','🇰🇼','🇧🇭','🇴🇲','🇾🇪','🇯🇴','🇱🇧','🇸🇾'] },
+  { name:'Flags: Europe & Americas', emojis:['🇬🇧','🇫🇷','🇩🇪','🇮🇹','🇪🇸','🇵🇹','🇳🇱','🇧🇪','🇨🇭','🇦🇹','🇸🇪','🇳🇴','🇩🇰','🇫🇮','🇵🇱','🇺🇸','🇨🇦','🇧🇷','🇲🇽','🇦🇷'] },
+  { name:'Music & Audio', emojis:['🎵','🎶','🎼','🎙️','🎚️','🎛️','📻','🎷','🪗','🎸','🎹','🎺','🎻','🪕','🥁','🎤','🎧','📀','💿','📼'] },
+  { name:'Games & Celebrations', emojis:['🎮','🕹️','🎲','♟️','🎯','🎳','🎰','🧩','🪅','🪆','🎁','🎉','🎊','🎈','🎂','🎇','🎆','🧨','✨','🎀'] },
+  { name:'Shoes, Bags & Jewelry', emojis:['👞','👟','🥾','🥿','👠','👡','🩰','👢','👛','👜','👝','🛍️','🎒','🩱','🧴','💄','💅','💍','💎','👑'] },
+  { name:'Weapons & Alchemy', emojis:['⚔️','🛡️','🏹','🪓','🔮','🧿','🪬','💈','⚗️','🔭','🔬','🩻','🪞','🪄','🧨','🎃','👻','☠️','💀','🕯️'] },
+  { name:'Buildings & Places', emojis:['🏛️','🏰','🏯','🏟️','⛪','🕌','🛕','🕍','⛩️','🏩','🏨','🏪','🏫','🏬','🏭','🏮','🏙️','🌆','🌇','🌉'] },
+  { name:'Numbers & Symbols', emojis:['0️⃣','1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟','🔢','#️⃣','*️⃣','⏏️','⏺️','🎦','🔅','🔆','📶'] }
+];
+
+const EMOJI_POOL = [...new Set(EMOJI_THEMES.flatMap(t => t.emojis))];
+
+/* =============================================================
+   STORAGE + STATE
+   ============================================================= */
+const STORAGE_KEY = 'taqi_legend_username';
+const GAMES_KEY   = 'taqi_legend_games_v2';
+const HOME_KEY    = 'taqi_legend_home_v2';
+
+const DEFAULT_HOME = {
+  logo: '🧠',
+  heading: 'TAQI LEGEND',
+  sub: 'Design your own memory match game.\nAny grid size · Any emojis · Your style.',
+  accent: '#a855f7',
+  accent2: '#22d3ee',
+  bg: '#050508'
+};
+
+let currentUser = localStorage.getItem(STORAGE_KEY) || '';
+let homeDesign  = loadHome();
+let customGames = loadGames();
+let editingId   = null;
+let activeMemoryTimer = null;
+let searchDebounce = null;
+let searchQuery = '';
+
+function loadHome() {
+  try {
+    const raw = localStorage.getItem(HOME_KEY);
+    if (!raw) return { ...DEFAULT_HOME };
+    return { ...DEFAULT_HOME, ...JSON.parse(raw) };
+  } catch (e) { return { ...DEFAULT_HOME }; }
+}
+function persistHome() {
+  try { localStorage.setItem(HOME_KEY, JSON.stringify(homeDesign)); } catch (e) {}
+}
+function loadGames() {
+  try {
+    const raw = localStorage.getItem(GAMES_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function persistGames() {
+  try { localStorage.setItem(GAMES_KEY, JSON.stringify(customGames)); } catch (e) {}
+}
+
+/* =============================================================
+   UTILITIES
+   ============================================================= */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const shuffle = a => {
+  const x = [...a];
+  for (let i = x.length - 1; i > 0; i--) {
+    const j = rnd(0, i);
+    [x[i], x[j]] = [x[j], x[i]];
+  }
+  return x;
+};
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function hexToRgba(hex, a) {
+  let h = String(hex || '').replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (h.length !== 6) return `rgba(168,85,247,${a})`;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  if ([r, g, b].some(isNaN)) return `rgba(168,85,247,${a})`;
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* Grapheme-safe splitting (handles ZWJ emojis like 👩‍❤️‍👨) */
+function splitUnits(str) {
+  const s = String(str || '');
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    const out = [];
+    for (const part of seg.segment(s)) {
+      const g = part.segment;
+      if (g.trim() && !/\s/.test(g)) out.push(g);
+    }
+    return out;
+  }
+  return [...s].filter(c => c.trim() && !/\s/.test(c));
+}
+
+/* Make sure we have exactly `need` unique emojis (auto-fills if short) */
+function fillEmojis(list, need) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of (list || [])) {
+    const e = String(raw || '').trim();
+    if (!e || seen.has(e)) continue;
+    seen.add(e);
+    out.push(e);
+    if (out.length >= need) break;
+  }
+  if (out.length < need) {
+    const pool = shuffle(EMOJI_POOL.filter(e => !seen.has(e)));
+    if (pool.length === 0) {
+      while (out.length < need) out.push('⭐');
+    } else {
+      let i = 0, guard = 0;
+      while (out.length < need && guard < need * 4) {
+        const e = pool[i % pool.length];
+        i++; guard++;
+        if (seen.has(e)) continue;
+        seen.add(e);
+        out.push(e);
+      }
+      while (out.length < need) out.push('⭐');
+    }
+  }
+  return out.slice(0, need);
+}
+
+/* ---- base64url helpers (unicode safe) ---- */
+function b64Encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64Decode(str) {
+  let s = String(str).replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+/* =============================================================
+   HOME DESIGN (applies theme colors to the whole app)
+   ============================================================= */
+function applyHomeDesign(h) {
+  const d = { ...DEFAULT_HOME, ...(h || {}) };
+  const root = document.documentElement;
+  root.style.setProperty('--purple', d.accent || DEFAULT_HOME.accent);
+  root.style.setProperty('--cyan',   d.accent2 || DEFAULT_HOME.accent2);
+  root.style.setProperty('--bg',     d.bg || DEFAULT_HOME.bg);
+  root.style.setProperty('--border', hexToRgba(d.accent || DEFAULT_HOME.accent, .28));
+}
+
+/* =============================================================
+   CLEANUP + ROUTER
+   ============================================================= */
+function cleanup() {
+  if (activeMemoryTimer) { clearInterval(activeMemoryTimer); activeMemoryTimer = null; }
+  if (searchDebounce) { clearTimeout(searchDebounce); searchDebounce = null; }
+  document.querySelectorAll('.confetti-item').forEach(el => el.remove());
+}
+
+function route() {
+  cleanup();
+  window.scrollTo(0, 0);
+  applyHomeDesign(homeDesign);
+
+  const raw = location.hash.slice(1);
+
+  if (raw.startsWith('g=')) {
+    const body = raw.slice(2);
+    const at = body.indexOf('@');
+    const dataStr = at >= 0 ? body.slice(0, at) : body;
+    let username = 'Anonymous';
+    if (at >= 0) {
+      try { username = decodeURIComponent(body.slice(at + 1)) || 'Anonymous'; }
+      catch (e) { username = 'Anonymous'; }
+    }
+    try {
+      const payload = JSON.parse(b64Decode(dataStr));
+      const game = gameFromPayload(payload);
+      if (game) {
+        if (payload.h) applyHomeDesign(payload.h);
+        showPublished(game, username);
+        return;
+      }
+    } catch (e) { /* bad link → fall through */ }
+  }
+
+  if (!currentUser) showNamePrompt();
+  else showLanding();
+}
+
+/* =============================================================
+   NAME PROMPT
+   ============================================================= */
+function showNamePrompt() {
+  cleanup();
+  applyHomeDesign(homeDesign);
+  const d = homeDesign;
+  $('app').innerHTML = `
+    <div class="name-screen">
+      <div class="name-card">
+        <div class="logo">${escapeHtml(d.logo)}</div>
+        <h1>${escapeHtml(d.heading)}</h1>
+        <p class="sub">Custom Memory Match Builder</p>
+        <div class="hint">What should we call you?</div>
+        <input type="text" id="nameInput" placeholder="Enter your name" maxlength="30" autocomplete="off">
+        <button class="go" id="continueBtn">Continue →</button>
+      </div>
+    </div>
+  `;
+  const input = $('nameInput');
+  setTimeout(() => input.focus(), 100);
+  const submit = () => {
+    const val = input.value.trim();
+    if (!val) { input.focus(); input.style.borderColor = 'var(--red)'; return; }
+    currentUser = val;
+    localStorage.setItem(STORAGE_KEY, val);
+    showLanding();
+  };
+  $('continueBtn').onclick = submit;
+  input.onkeydown = e => { if (e.key === 'Enter') submit(); };
+  input.oninput = () => { input.style.borderColor = ''; };
+}
+
+/* =============================================================
+   LANDING
+   ============================================================= */
+function showLanding() {
+  cleanup();
+  applyHomeDesign(homeDesign);
+  searchQuery = '';
+  renderLanding();
+}
+
+function renderLanding() {
+  const d = homeDesign;
+  $('app').innerHTML = `
+    <div class="landing">
+      <div class="landing-header">
+        <div class="user-badge">
+          👤 <span class="name" id="userBadgeName">${escapeHtml(currentUser)}</span>
+          <button class="edit" id="editNameBtn" title="Edit name">✏️</button>
+        </div>
+        <div class="brand">${escapeHtml(d.logo)} ${escapeHtml(d.heading)}</div>
+      </div>
+
+      <div class="hero-landing">
+        <h1>${escapeHtml(d.heading)}</h1>
+        <p class="sub">${escapeHtml(d.sub)}</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="createBtn">➕ Create Custom Game</button>
+          <button class="btn btn-secondary" id="designBtn">🎨 Design Home Page</button>
+        </div>
+      </div>
+
+      <div class="section-title">Your Games <span class="count-badge" id="gameCount">0</span></div>
+      <input type="text" class="search" id="searchBox" placeholder="🔍 Search your games..." value="${escapeHtml(searchQuery)}">
+      <div class="games-grid" id="gamesGrid"></div>
+    </div>
+  `;
+
+  $('editNameBtn').onclick = editName;
+  $('createBtn').onclick = () => showBuilder(null);
+  $('designBtn').onclick = showHomeDesigner;
+  $('searchBox').oninput = e => {
+    searchQuery = e.target.value;
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(renderGames, 120);
+  };
+
+  renderGames();
+}
+
+function renderGames() {
+  const grid = $('gamesGrid');
+  const countEl = $('gameCount');
+  if (!grid) return;
+
+  const q = searchQuery.trim().toLowerCase();
+  const list = customGames.filter(g =>
+    !q || (g.title || '').toLowerCase().includes(q) ||
+    `${g.rows}x${g.cols}`.includes(q.replace(/\s/g, ''))
+  );
+
+  if (countEl) countEl.textContent = customGames.length;
+
+  if (customGames.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <span class="big">🎨</span>
+        You haven't created any games yet.<br>
+        Build your first custom memory match game — any grid, any emojis!
+        <br>
+        <button class="cta" id="emptyCreateBtn">➕ Create Your First Game</button>
+      </div>
+    `;
+    const btn = $('emptyCreateBtn');
+    if (btn) btn.onclick = () => showBuilder(null);
+    return;
+  }
+
+  if (list.length === 0) {
+    grid.innerHTML = `<div class="empty-state">😢 No games match "${escapeHtml(searchQuery)}"</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(g => {
+    const total = g.rows * g.cols;
+    return `
+      <div class="game-card" data-id="${escapeHtml(g.id)}">
+        <div class="gc-preview">
+          ${g.emojis.slice(0, 3).map(e => `<span class="pv-emoji">${escapeHtml(e)}</span>`).join('')}
+        </div>
+        <div class="gc-title">${escapeHtml(g.title)}</div>
+        <div class="gc-desc">${g.rows}×${g.cols} · ${total} cards · ${total / 2} pairs</div>
+        <div class="gc-actions">
+          <button class="mini-btn play" data-act="play">▶ Play</button>
+          <button class="mini-btn" data-act="share" title="Share">🔗</button>
+          <button class="mini-btn" data-act="edit" title="Edit">✏️</button>
+          <button class="mini-btn" data-act="del" title="Delete">🗑️</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* Delegated actions for game cards */
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.mini-btn');
+  if (!btn) return;
+  const card = btn.closest('.game-card');
+  if (!card) return;
+  const id = card.dataset.id;
+  const game = customGames.find(g => g.id === id);
+  if (!game) return;
+  const act = btn.dataset.act;
+
+  if (act === 'play') {
+    showPlay(game);
+  } else if (act === 'share') {
+    openPublishModal(game);
+  } else if (act === 'edit') {
+    showBuilder(game);
+  } else if (act === 'del') {
+    if (confirm(`Delete "${game.title}"?`)) {
+      customGames = customGames.filter(g => g.id !== id);
+      persistGames();
+      renderGames();
+    }
+  }
+});
+
+function editName() {
+  const newName = prompt('Enter your name:', currentUser);
+  if (newName !== null) {
+    const clean = newName.trim();
+    if (clean) {
+      currentUser = clean;
+      localStorage.setItem(STORAGE_KEY, clean);
+      const el = $('userBadgeName');
+      if (el) el.textContent = clean;
+    }
+  }
+}
+
+/* =============================================================
+   HOME PAGE DESIGNER
+   ============================================================= */
+function showHomeDesigner() {
+  cleanup();
+  applyHomeDesign(homeDesign);
+  const d = { ...homeDesign };
+
+  $('app').innerHTML = `
+    <div class="builder-view">
+      <div class="play-header">
+        <button class="btn-back" id="hdBack">← Back</button>
+        <div class="play-title">🎨 Design Home Page</div>
+        <div class="header-spacer"></div>
+      </div>
+      <div class="game-stage">
+        <div class="builder-form">
+          <div class="b-row">
+            <div class="field">
+              <label class="field-label" for="hdLogo">Logo Emoji</label>
+              <input class="b-input" id="hdLogo" maxlength="8" value="${escapeHtml(d.logo)}">
+            </div>
+            <div class="field">
+              <label class="field-label" for="hdHeading">Heading</label>
+              <input class="b-input" id="hdHeading" maxlength="30" value="${escapeHtml(d.heading)}">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="hdSub">Subtitle</label>
+            <input class="b-input" id="hdSub" maxlength="140" value="${escapeHtml(d.sub.replace(/\n/g, ' '))}">
+          </div>
+
+          <div class="b-row three">
+            <div class="field">
+              <label class="field-label" for="hdAccent">Accent 1</label>
+              <input type="color" class="b-color" id="hdAccent" value="${escapeHtml(d.accent)}">
+            </div>
+            <div class="field">
+              <label class="field-label" for="hdAccent2">Accent 2</label>
+              <input type="color" class="b-color" id="hdAccent2" value="${escapeHtml(d.accent2)}">
+            </div>
+            <div class="field">
+              <label class="field-label" for="hdBg">Background</label>
+              <input type="color" class="b-color" id="hdBg" value="${escapeHtml(d.bg)}">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label">Live Preview</label>
+            <div class="hd-preview" id="hdPreview">
+              <span class="hd-logo" id="pvLogo">${escapeHtml(d.logo)}</span>
+              <h3 id="pvHeading">${escapeHtml(d.heading)}</h3>
+              <p id="pvSub">${escapeHtml(d.sub)}</p>
+            </div>
+          </div>
+
+          <div class="b-actions">
+            <button class="btn btn-primary" id="hdSave">💾 Save Design</button>
+            <button class="btn btn-secondary" id="hdReset">↺ Reset Default</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const readDesigner = () => ({
+    logo: ($('hdLogo').value || '🧠').trim().slice(0, 8) || '🧠',
+    heading: ($('hdHeading').value || 'TAQI LEGEND').trim().slice(0, 30) || 'TAQI LEGEND',
+    sub: ($('hdSub').value || '').trim().slice(0, 140) || DEFAULT_HOME.sub,
+    accent: $('hdAccent').value || DEFAULT_HOME.accent,
+    accent2: $('hdAccent2').value || DEFAULT_HOME.accent2,
+    bg: $('hdBg').value || DEFAULT_HOME.bg
+  });
+
+  const updatePreview = () => {
+    const v = readDesigner();
+    const box = $('hdPreview');
+    box.style.background = v.bg;
+    box.style.setProperty('--p1', v.accent);
+    box.style.setProperty('--p2', v.accent2);
+    box.style.borderColor = hexToRgba(v.accent, .45);
+    $('pvLogo').textContent = v.logo;
+    $('pvHeading').textContent = v.heading;
+    $('pvHeading').style.backgroundImage = `linear-gradient(135deg, #ffffff, ${v.accent}, ${v.accent2})`;
+    $('pvSub').textContent = v.sub;
+  };
+
+  ['hdLogo', 'hdHeading', 'hdSub', 'hdAccent', 'hdAccent2', 'hdBg'].forEach(id => {
+    const el = $(id);
+    if (el) el.oninput = updatePreview;
+  });
+  updatePreview();
+
+  $('hdBack').onclick = () => showLanding();
+
+  $('hdSave').onclick = () => {
+    homeDesign = readDesigner();
+    persistHome();
+    applyHomeDesign(homeDesign);
+    showLanding();
+  };
+
+  $('hdReset').onclick = () => {
+    $('hdLogo').value = DEFAULT_HOME.logo;
+    $('hdHeading').value = DEFAULT_HOME.heading;
+    $('hdSub').value = DEFAULT_HOME.sub.replace(/\n/g, ' ');
+    $('hdAccent').value = DEFAULT_HOME.accent;
+    $('hdAccent2').value = DEFAULT_HOME.accent2;
+    $('hdBg').value = DEFAULT_HOME.bg;
+    updatePreview();
+  };
+}
+
+/* =============================================================
+   BUILDER (create / edit custom game)
+   ============================================================= */
+function showBuilder(existing) {
+  cleanup();
+  applyHomeDesign(homeDesign);
+  editingId = existing ? existing.id : null;
+
+  const isEdit = Boolean(existing);
+  const g = existing || {
+    title: '',
+    rows: 4,
+    cols: 4,
+    emojis: shuffle(EMOJI_POOL).slice(0, 8)
+  };
+  const emojiStr = (g.emojis || []).join('');
+
+  $('app').innerHTML = `
+    <div class="builder-view">
+      <div class="play-header">
+        <button class="btn-back" id="builderBack">← Back</button>
+        <div class="play-title">${isEdit ? '✏️ Edit Game' : '➕ Create Custom Game'}</div>
+        <div class="header-spacer"></div>
+      </div>
+
+      <div class="game-stage">
+        <div class="builder-form">
+
+          <div class="field">
+            <label class="field-label" for="bTitle">Game Title</label>
+            <input class="b-input" id="bTitle" maxlength="40" placeholder="My Awesome Memory Game" value="${escapeHtml(g.title)}">
+          </div>
+
+          <div class="b-row">
+            <div class="field">
+              <label class="field-label" for="bRows">Rows (2 – 12)</label>
+              <input class="b-input" id="bRows" type="number" min="2" max="12" step="1" value="${g.rows}">
+            </div>
+            <div class="field">
+              <label class="field-label" for="bCols">Columns (2 – 12)</label>
+              <input class="b-input" id="bCols" type="number" min="2" max="12" step="1" value="${g.cols}">
+            </div>
+          </div>
+
+          <div class="b-info" id="bInfo"></div>
+
+          <div class="field">
+            <label class="field-label" for="bEmojis">Your Emojis / Characters</label>
+            <textarea class="b-input" id="bEmojis" spellcheck="false" placeholder="Paste or type your emojis here… e.g. 😀😎🐶🍕🚀">${escapeHtml(emojiStr)}</textarea>
+            <div class="b-emoji-tools">
+              <button class="chip-btn" id="bRandom">🎲 Random Fill</button>
+              <button class="chip-btn" id="bTheme">📚 Pick Theme</button>
+              <button class="chip-btn" id="bClear">🧹 Clear</button>
+            </div>
+            <div class="b-info" id="bEmojiInfo"></div>
+          </div>
+
+          <div class="field">
+            <label class="field-label">Board Preview</label>
+            <div class="b-preview" id="bPreview"></div>
+          </div>
+
+          <div class="b-actions">
+            <button class="btn btn-primary" id="bSave">💾 Save Game</button>
+            <button class="btn btn-secondary" id="bSavePlay">▶ Save &amp; Play</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  `;
+
+  const rowsEl  = $('bRows');
+  const colsEl  = $('bCols');
+  const emojiEl = $('bEmojis');
+
+  function readState() {
+    let rows = parseInt(rowsEl.value, 10);
+    let cols = parseInt(colsEl.value, 10);
+    if (isNaN(rows)) rows = 4;
+    if (isNaN(cols)) cols = 4;
+    rows = Math.min(12, Math.max(2, rows));
+    cols = Math.min(12, Math.max(2, cols));
+
+    const total = rows * cols;
+    const pairs = total / 2;
+    const units = splitUnits(emojiEl.value);
+    const unique = [...new Set(units)];
+
+    let error = '';
+    if (total % 2 !== 0) error = `Total cards must be even — ${rows} × ${cols} = ${total} is odd. Try adjusting rows or columns.`;
+    else if (total > 144) error = `Too many cards (max 144). Currently ${total}.`;
+
+    return { rows, cols, total, pairs, unique, error };
+  }
+
+  function updateBuilder() {
+    const s = readState();
+    const info = $('bInfo');
+    const emojiInfo = $('bEmojiInfo');
+    const preview = $('bPreview');
+    const saveBtns = [$('bSave'), $('bSavePlay')];
+
+    if (s.error) {
+      info.className = 'b-info err';
+      info.textContent = '❌ ' + s.error;
+    } else {
+      info.className = 'b-info ok';
+      info.textContent = `✅ ${s.rows} × ${s.cols} = ${s.total} cards · ${s.pairs} pairs`;
+    }
+
+    if (s.unique.length < s.pairs) {
+      emojiInfo.className = 'b-info';
+      emojiInfo.textContent = `You entered ${s.unique.length} emoji${s.unique.length === 1 ? '' : 's'} · need ${s.pairs} pairs — ${s.pairs - s.unique.length} will be auto-filled.`;
+    } else {
+      emojiInfo.className = 'b-info ok';
+      emojiInfo.textContent = `You entered ${s.unique.length} emojis · using the first ${s.pairs} as pairs.`;
+    }
+
+    saveBtns.forEach(b => { if (b) b.disabled = Boolean(s.error); });
+
+    if (s.error) {
+      preview.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:.82rem;padding:20px">Fix the grid size to see the preview.</div>`;
+      return;
+    }
+
+    const pairsList = fillEmojis(s.unique, s.pairs);
+    const board = [];
+    pairsList.forEach(e => { board.push(e); board.push(e); });
+
+    const total = s.total;
+    const fontSize = total <= 8 ? '1.5rem' : total <= 16 ? '1.2rem' : total <= 30 ? '1rem' : total <= 60 ? '.8rem' : '.65rem';
+
+    preview.style.gridTemplateColumns = `repeat(${s.cols}, 1fr)`;
+    preview.innerHTML = board.map(e =>
+      `<div class="pv-cell" style="font-size:${fontSize}">${escapeHtml(e)}</div>`
+    ).join('');
+  }
+
+  [rowsEl, colsEl, emojiEl].forEach(el => {
+    if (el) el.oninput = updateBuilder;
+  });
+  updateBuilder();
+
+  $('builderBack').onclick = () => { editingId = null; showLanding(); };
+
+  $('bRandom').onclick = () => {
+    const s = readState();
+    const need = Math.max(1, s.pairs || 8);
+    emojiEl.value = shuffle(EMOJI_POOL).slice(0, need).join('');
+    updateBuilder();
+  };
+
+  $('bClear').onclick = () => {
+    emojiEl.value = '';
+    updateBuilder();
+  };
+
+  $('bTheme').onclick = () => {
+    openThemePicker(theme => {
+      const s = readState();
+      const need = Math.max(1, s.pairs || theme.emojis.length);
+      emojiEl.value = theme.emojis.slice(0, need).join('');
+      updateBuilder();
+    });
+  };
+
+  function collectGame() {
+    const s = readState();
+    if (s.error) return null;
+
+    const title = ($('bTitle').value || '').trim().slice(0, 40) || 'My Memory Game';
+    const emojis = fillEmojis(s.unique, s.pairs);
+
+    return {
+      id: editingId || ('g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+      title,
+      rows: s.rows,
+      cols: s.cols,
+      emojis,
+      createdAt: Date.now()
+    };
+  }
+
+  function saveGame() {
+    const game = collectGame();
+    if (!game) return null;
+
+    if (editingId) {
+      const idx = customGames.findIndex(g => g.id === editingId);
+      if (idx >= 0) customGames[idx] = { ...customGames[idx], ...game };
+      else customGames.unshift(game);
+    } else {
+      customGames.unshift(game);
+    }
+    persistGames();
+    editingId = null;
+    return game;
+  }
+
+  $('bSave').onclick = () => {
+    const g2 = saveGame();
+    if (g2) showLanding();
+  };
+
+  $('bSavePlay').onclick = () => {
+    const g2 = saveGame();
+    if (g2) showPlay(g2);
+  };
+}
+
+/* =============================================================
+   THEME PICKER MODAL
+   ============================================================= */
+function openThemePicker(onPick) {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-card" style="max-width:680px">
+      <h2>📚 Pick a Theme</h2>
+      <div class="theme-list">
+        ${EMOJI_THEMES.map((t, i) => `
+          <button class="theme-item" data-i="${i}">
+            <span class="theme-name">${escapeHtml(t.name)}</span>
+            <span class="theme-emojis">${escapeHtml(t.emojis.slice(0, 8).join(''))}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="modal-actions" style="margin-top:18px">
+        <button class="btn btn-secondary" id="closeTheme">Close</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  overlay.querySelectorAll('.theme-item').forEach(btn => {
+    btn.onclick = () => {
+      const t = EMOJI_THEMES[parseInt(btn.dataset.i, 10)];
+      overlay.remove();
+      onPick(t);
+    };
+  });
+  $('closeTheme').onclick = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+}
+
+/* =============================================================
+   PLAY VIEW
+   ============================================================= */
+function showPlay(game) {
+  cleanup();
+  applyHomeDesign(homeDesign);
+  window.scrollTo(0, 0);
+  const total = game.rows * game.cols;
+
+  $('app').innerHTML = `
+    <div class="play-view">
+      <div class="play-header">
+        <button class="btn-back" id="playBack">← Back</button>
+        <div class="play-title">${escapeHtml(game.title)}</div>
+        <button class="btn-publish" id="playPublish">🚀 Publish</button>
+      </div>
+      <div class="game-stage" id="gameStage"></div>
+    </div>
+  `;
+  $('playBack').onclick = () => showLanding();
+  $('playPublish').onclick = () => openPublishModal(game);
+  showModeSelection(game, $('gameStage'), {});
+}
+
+function showModeSelection(game, container, baseOptions) {
+  baseOptions = baseOptions || {};
+  const total = game.rows * game.cols;
+  container.innerHTML = `
+    <div class="mode-select">
+      <div class="mode-kicker">Choose your game mode</div>
+      <h2>How do you want to play?</h2>
+      <p>${escapeHtml(game.title)} · ${total / 2} pairs · ${total} cards</p>
+      <div class="mode-options">
+        <button class="mode-card" id="singleMode">
+          <span class="mode-icon">🧠</span>
+          <h3>Single Player</h3>
+          <p>Play at your own pace and beat your best score.</p>
+          <span class="mode-action">Play solo →</span>
+        </button>
+        <button class="mode-card" id="multiMode">
+          <span class="mode-icon">👥</span>
+          <h3>Multiplayer</h3>
+          <p>Take turns on this device. Match a pair to keep your turn!</p>
+          <span class="mode-action">Challenge a friend →</span>
+        </button>
+      </div>
+    </div>
+  `;
+  $('singleMode').onclick = () => playMemoryGame(game, container, { ...baseOptions, multiplayer: false });
+  $('multiMode').onclick  = () => playMemoryGame(game, container, { ...baseOptions, multiplayer: true });
+}
+
+/* =============================================================
+   PUBLISHED VIEW
+   ============================================================= */
+function goHome() {
+  if (location.hash) location.hash = '';
+  else route();
+}
+
+function showPublished(game, username) {
+  cleanup();
+  $('app').innerHTML = `
+    <div class="pub-view">
+      <button class="pub-back" id="pubBack" title="Home">🏠</button>
+      <div class="pub-credit">
+        Created by <strong>${escapeHtml(username)}</strong>
+        <span class="brand-mini">${escapeHtml(homeDesign.logo)} ${escapeHtml(homeDesign.heading)}</span>
+      </div>
+      <div class="pub-game-stage" id="pubGameStage"></div>
+    </div>
+  `;
+  $('pubBack').onclick = goHome;
+  showModeSelection(game, $('pubGameStage'), { isPublished: true });
+}
+
+/* =============================================================
+   MEMORY ENGINE
+   ============================================================= */
+function playMemoryGame(game, container, options) {
+  if (activeMemoryTimer) { clearInterval(activeMemoryTimer); activeMemoryTimer = null; }
+
+  const rows = game.rows;
+  const cols = game.cols;
+  const total = rows * cols;
+  const pairs = total / 2;
+
+  const selectedEmojis = fillEmojis(game.emojis, pairs);
+  const allCards = shuffle([...selectedEmojis, ...selectedEmojis]);
+
+  let flipped = [];
+  let matched = 0;
+  let moves = 0;
+  let locked = false;
+  const startTime = Date.now();
+  const multiplayer = Boolean(options.multiplayer);
+  const players = multiplayer ? [
+    { name: currentUser || 'Player 1', pairs: 0 },
+    { name: 'Player 2', pairs: 0 }
+  ] : [];
+  let currentPlayer = 0;
+
+  const fontSize =
+    total <= 8  ? '2.4rem' :
+    total <= 16 ? '1.6rem' :
+    total <= 30 ? '1.3rem' :
+    total <= 60 ? '1rem'   : '0.8rem';
+
+  const maxWidth =
+    total <= 8   ? '360px' :
+    total <= 16  ? '480px' :
+    total <= 30  ? '660px' :
+    total <= 60  ? '820px' : '920px';
+
+  const isWide = cols > 10;
+
+  container.innerHTML = `
+    ${multiplayer ? '<div class="player-turn" id="playerTurn"></div>' : ''}
+    <div class="mem-status">
+      <span>Moves: <b id="memMoves">0</b></span>
+      <span>Pairs: <b id="memMatched">0</b>/${pairs}</span>
+      <span>Time: <b id="memTime">0s</b></span>
+    </div>
+    <div class="mem-grid" id="memGrid"
+      style="max-width:${maxWidth};grid-template-columns:repeat(${cols},${isWide ? 'minmax(44px,1fr)' : '1fr'})${isWide ? ';overflow-x:auto;padding-bottom:10px' : ''}"></div>
+  `;
+
+  const grid = $('memGrid');
+
+  const updatePlayerTurn = () => {
+    const turn = $('playerTurn');
+    if (!turn || !multiplayer) return;
+    turn.innerHTML = players.map((p, i) =>
+      `<span class="player-chip${i === currentPlayer ? ' active' : ''}">${i === currentPlayer ? '▸ ' : ''}${escapeHtml(p.name)}: <b>${p.pairs}</b></span>`
+    ).join('');
+  };
+  updatePlayerTurn();
+
+  const frag = document.createDocumentFragment();
+  allCards.forEach(emoji => {
+    const card = document.createElement('button');
+    card.className = 'mem-card';
+    card.dataset.emoji = emoji;
+    card.innerHTML = `
+      <div class="mem-inner">
+        <div class="mem-face mem-front">?</div>
+        <div class="mem-face mem-back" style="font-size:${fontSize}">${escapeHtml(emoji)}</div>
+      </div>
+    `;
+    card.onclick = () => flipCard(card);
+    frag.appendChild(card);
+  });
+  grid.appendChild(frag);
+
+  activeMemoryTimer = setInterval(() => {
+    const t = $('memTime');
+    if (t) t.textContent = Math.floor((Date.now() - startTime) / 1000) + 's';
+  }, 500);
+
+  function flipCard(card) {
+    if (locked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+    card.classList.add('flipped');
+    flipped.push(card);
+
+    if (flipped.length === 2) {
+      moves++;
+      const movesEl = $('memMoves');
+      if (movesEl) movesEl.textContent = moves;
+      locked = true;
+      const [a, b] = flipped;
+
+      if (a.dataset.emoji === b.dataset.emoji) {
+        setTimeout(() => {
+          a.classList.add('matched');
+          b.classList.add('matched');
+          matched++;
+          if (multiplayer) players[currentPlayer].pairs++;
+          const mEl = $('memMatched');
+          if (mEl) mEl.textContent = matched;
+          updatePlayerTurn();
+          flipped = [];
+          locked = false;
+          if (matched === pairs) {
+            if (activeMemoryTimer) { clearInterval(activeMemoryTimer); activeMemoryTimer = null; }
+            setTimeout(onWin, 400);
+          }
+        }, 320);
+      } else {
+        setTimeout(() => {
+          a.classList.remove('flipped');
+          b.classList.remove('flipped');
+          if (multiplayer) {
+            currentPlayer = (currentPlayer + 1) % players.length;
+            updatePlayerTurn();
+          }
+          flipped = [];
+          locked = false;
+        }, 750);
+      }
+    }
+  }
+
+  function onWin() {
+    const time = Math.floor((Date.now() - startTime) / 1000);
+    const score = Math.max(100, 1000 - moves * 5 - time * 2);
+    const multiplayerResult = multiplayer
+      ? (players[0].pairs === players[1].pairs
+          ? '🤝 It’s a tie!'
+          : `🏆 ${escapeHtml(players[0].pairs > players[1].pairs ? players[0].name : players[1].name)} wins!`)
+      : '🎉 You Won!';
+
+    launchConfetti();
+
+    container.innerHTML = `
+      <div class="win-screen">
+        <h2>${multiplayerResult}</h2>
+        <div class="win-stats">
+          ${multiplayer ? players.map(p => `<div><span>${p.pairs}</span>${escapeHtml(p.name)} pairs</div>`).join('') : ''}
+          <div><span>${moves}</span>Moves</div>
+          <div><span>${time}s</span>Time</div>
+          ${multiplayer ? '' : `<div><span>${score}</span>Score</div>`}
+        </div>
+        <div class="win-buttons">
+          <button class="btn btn-primary" id="replayBtn">🔄 Play Again</button>
+          ${!options.isPublished ? '<button class="btn btn-publish" id="winPublishBtn">🚀 Publish</button>' : ''}
+          <button class="btn btn-secondary" id="exitBtn">← Back</button>
+        </div>
+      </div>
+    `;
+
+    $('replayBtn').onclick = () => playMemoryGame(game, container, options);
+    if (!options.isPublished) {
+      $('winPublishBtn').onclick = () => openPublishModal(game);
+    }
+    $('exitBtn').onclick = () => {
+      if (options.isPublished) goHome();
+      else showLanding();
+    };
+  }
+}
+
+/* =============================================================
+   CONFETTI
+   ============================================================= */
+function launchConfetti() {
+  const emojis = ['🎉','✨','⭐','🌟','💫','🎊','🎈','🏆'];
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-item';
+    el.textContent = emojis[rnd(0, emojis.length - 1)];
+    el.style.left = rnd(0, 100) + '%';
+    el.style.fontSize = rnd(20, 40) + 'px';
+    el.style.animationDelay = rnd(0, 500) + 'ms';
+    el.style.animationDuration = rnd(2500, 4000) + 'ms';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 5000);
+  }
+}
+
+/* =============================================================
+   SHARE / PUBLISH
+   ============================================================= */
+function buildShareUrl(game) {
+  const payload = {
+    t: game.title,
+    r: game.rows,
+    c: game.cols,
+    e: game.emojis,
+    h: {
+      logo: homeDesign.logo,
+      heading: homeDesign.heading,
+      sub: homeDesign.sub,
+      accent: homeDesign.accent,
+      accent2: homeDesign.accent2,
+      bg: homeDesign.bg
+    }
+  };
+  const encoded = b64Encode(JSON.stringify(payload));
+  const user = encodeURIComponent(currentUser || 'Anonymous');
+  return `${location.origin}${location.pathname}#g=${encoded}@${user}`;
+}
+
+function gameFromPayload(p) {
+  if (!p || typeof p !== 'object') return null;
+  let rows = parseInt(p.r, 10) || 4;
+  let cols = parseInt(p.c, 10) || 4;
+  rows = Math.min(12, Math.max(2, rows));
+  cols = Math.min(12, Math.max(2, cols));
+
+  const total = rows * cols;
+  if (total % 2 !== 0) return null;
+
+  const pairs = total / 2;
+  const emojis = fillEmojis(Array.isArray(p.e) ? p.e : [], pairs);
+
+  return {
+    id: 'shared',
+    title: String(p.t || 'Shared Memory Game').slice(0, 60),
+    rows,
+    cols,
+    emojis
+  };
+}
+
+function openPublishModal(game) {
+  const username = currentUser || 'Anonymous';
+  const url = buildShareUrl(game);
+  const total = game.rows * game.cols;
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-card">
+      <div class="copy-toast" id="copyToast">✅ Copied!</div>
+      <h2>🚀 Share Your Game</h2>
+      <div class="pub-info">
+        <div>Game: <strong>${escapeHtml(game.title)}</strong></div>
+        <div>Grid: <strong>${game.rows} × ${game.cols}</strong> · ${total} cards</div>
+        <div>Created by: <strong>${escapeHtml(username)}</strong></div>
+      </div>
+      <div class="pub-url-box" id="pubUrlBox">${escapeHtml(url)}</div>
+      <div class="modal-actions">
+        <button class="btn btn-publish" id="copyBtn">📋 Copy Link</button>
+        <button class="btn btn-secondary" id="closeModal">Close</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  $('copyBtn').onclick = async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        throw new Error('no clipboard');
+      }
+      const t = $('copyToast');
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1500);
+    } catch (e) {
+      const range = document.createRange();
+      range.selectNode($('pubUrlBox'));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      alert('URL selected — press Ctrl+C / Cmd+C to copy:\n\n' + url);
+    }
+  };
+  $('closeModal').onclick = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+}
+
+/* =============================================================
+   BOOT
+   ============================================================= */
+window.addEventListener('hashchange', route);
+applyHomeDesign(homeDesign);
+route();
+</script>
+<!-- Cloudflare Pages Analytics -->
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "0a3904c641d944cabba57885d95aa49e"}'></script>
+<!-- Cloudflare Pages Analytics -->
+</body>
+</html>
